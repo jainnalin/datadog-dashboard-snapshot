@@ -1,0 +1,41 @@
+---
+- name: Fetch API credentials from Secrets Manager
+  set_fact:
+    api_credentials: "{{ lookup('amazon.aws.aws_secret', credentials_secret) | from_json }}"
+
+- name: Check ECR image exists
+  shell: >
+    aws ecr list-images --registry-id {{ account_id }} --repository-name {{ image_repository }} --region {{ region }}
+    | grep '"imageTag"'
+    | grep '"{{ image_tag }}"'
+  changed_when: false
+  when: check_image | bool
+
+- name: "Create task definition"
+  community.aws.ecs_taskdefinition:
+    region: "{{ region }}"
+    task_role_arn: "{{ task_role_arn }}"
+    containers: "{{ container_defs }}"
+    family: "{{ taskdef_family }}"
+    execution_role_arn: "{{ execution_role_arn }}"
+    state: present
+    launch_type: "{{ launch_type }}"
+    cpu: "{{ (cpu|int) }}"
+    memory: "{{ (memory|int) }}"
+    network_mode: "awsvpc"
+  register: task_definition
+
+- name: "Run task"
+  community.aws.ecs_task:
+    operation: run
+    count: 1
+    cluster: "{{ cluster_name }}"
+    task_definition: "{{ taskdef_family }}"
+    started_by: "{{ ansible_user_id | default('ansible') }}"
+    launch_type: "{{ launch_type }}"
+    network_configuration:
+      subnets: "{{ subnets }}"
+      security_groups: "{{ security_groups }}"
+    wait: true
+    wait_complete: true
+  register: task_output

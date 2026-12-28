@@ -1,0 +1,12 @@
+---
+- hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # Runtime job selection: ACTION=backup|restore, DASHBOARD_ID=<id> for restore.
+    # Override via: --extra-vars '{"action":"restore","dashboard_id":"abc-123"}'
+    job_process: "{{ action | default('backup') }}"
+    job_pattern: "{{ dashboard_id | default('') }}"
+  tasks:
+    - include_role:
+        name: dashboard_snapshot

@@ -1,0 +1,11 @@
+# Build context excludes
+.git
+__pycache__/
+*.pyc
+reports/
+ansible/
+*.sh
+!select_job.sh
+!dashboard_backup.sh
+!dashboard_restore.sh
+!run_docker.sh

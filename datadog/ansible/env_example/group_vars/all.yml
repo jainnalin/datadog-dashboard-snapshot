@@ -1,0 +1,31 @@
+# Environment configuration for the dashboard_snapshot role.
+# Fill in values for your AWS account / Datadog org before running.
+
+account_id: "123456789012"
+region: "us-east-1"
+cluster_name: "my-ecs-cluster"
+
+# ECR repository (without registry/region prefix) and image tag to run
+image_repository: "my-org/dashboard-snapshot"
+image_tag: "latest"
+
+# Networking for the Fargate task
+subnets:
+  - "subnet-xxxxxxxxxxxxxxxxx"
+security_groups:
+  - "sg-xxxxxxxxxxxxxxxxx"
+
+# IAM roles for the ECS task
+task_role_arn: "arn:aws:iam::123456789012:role/MySnapshotTaskRole"
+execution_role_arn: "arn:aws:iam::123456789012:role/MySnapshotExecutionRole"
+
+# CloudWatch log group the task writes to
+log_group: "/my-app/dashboard-snapshot"
+
+# Secrets Manager secret (JSON: {"api_key": "...", "app_key": "..."})
+credentials_secret: "datadog/api_keys"
+api_site: "datadoghq.com"
+
+# S3 bucket/prefix that receives dashboard snapshots
+backup_bucket: "my-backup-bucket"
+backup_prefix: "datadog-dashboard-backup"

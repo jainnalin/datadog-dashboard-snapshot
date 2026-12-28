@@ -1,0 +1,68 @@
+# AWS / ECS
+region: "us-east-1"
+account_id: ""
+cluster_name: ""
+subnets: []
+security_groups: []
+image_repository: ""
+image_tag: "latest"
+taskdef_family: "dashboard_snapshot_taskdef"
+task_role_arn: ""
+execution_role_arn: ""
+log_group: ""
+check_image: true
+launch_type: "FARGATE"
+
+# Task sizing
+cpu: "512"
+memory: 1024
+
+# API credentials
+# Name of an AWS Secrets Manager secret containing a JSON object:
+#   {"api_key": "...", "app_key": "..."}
+credentials_secret: "datadog/api_keys"
+api_site: "datadoghq.com"
+# Resolved at runtime from the secret above (see tasks/main.yml)
+api_key: "{{ api_credentials.api_key }}"
+app_key: "{{ api_credentials.app_key }}"
+
+# Snapshot destination (consumed by the container's shell scripts)
+backup_bucket: ""
+backup_prefix: "datadog-dashboard-backup"
+
+# Job selection (overridable via --extra-vars action/dashboard_id)
+job_process: "backup"
+job_pattern: ""
+
+container_defs:
+  - name: "dashboard_snapshot"
+    cpu: "{{ (cpu|int) }}"
+    memory: "{{ (memory|int) }}"
+    image: "{{ account_id }}.dkr.ecr.{{ region }}.amazonaws.com/{{ image_repository }}:{{ image_tag }}"
+    ulimits:
+      - hardLimit: 64000
+        softLimit: 64000
+        name: nofile
+    essential: true
+    environment:
+      - name: DATADOG_API_KEY
+        value: "{{ api_key }}"
+      - name: DATADOG_APP_KEY
+        value: "{{ app_key }}"
+      - name: DATADOG_SITE
+        value: "{{ api_site }}"
+      - name: DATADOG_BACKUP_BUCKET
+        value: "{{ backup_bucket }}"
+      - name: DATADOG_BACKUP_PREFIX
+        value: "{{ backup_prefix }}"
+      - name: ACTION
+        value: "{{ job_process }}"
+      - name: DASHBOARD_ID
+        value: "{{ job_pattern }}"
+    logConfiguration:
+      logDriver: awslogs
+      options:
+        mode: non-blocking
+        awslogs-group: "{{ log_group }}"
+        awslogs-region: "{{ region }}"
+        awslogs-stream-prefix: "dashboard_snapshot"
