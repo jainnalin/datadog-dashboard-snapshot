@@ -1,6 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def get_date_and_time_string():
-    now = datetime.now()
-    return now.strftime("%Y-%m-%d_%H-%M-%S")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S")
